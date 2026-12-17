@@ -1,0 +1,23 @@
+#!/bin/sh
+# Hands one message to an authenticated SMTP relay (for example smtp.resend.com:465) with curl.
+# Called with Postfix-compatible arguments: -i -f <sender> -- <recipient>, message on stdin.
+# Set SSM_SENDMAIL=/var/packages/pocketmail/target/bin/submit-smtp in settings.env to use it.
+# The relay settings are a curl config file readable only by the package user, for example:
+#   url = "smtps://smtp.resend.com:465"
+#   user = "resend:<API key>"
+set -eu
+[ "$#" -eq 5 ] && [ "$1" = -i ] && [ "$2" = -f ] && [ "$4" = -- ] || exit 64
+config=${SSM_SMTP_RELAY_CONFIG:-/var/packages/pocketmail/etc/private/smtp-relay.curl}
+[ -r "$config" ] || exit 75
+umask 077
+message=$(mktemp "${TMPDIR:-/tmp}/ssm-smtp.XXXXXX") || exit 75
+trap 'rm -f "$message"' EXIT
+cat > "$message" || exit 75
+curl --silent --show-error --ssl-reqd --connect-timeout 10 --max-time 40 \
+  --config "$config" --mail-from "$3" --mail-rcpt "$5" --upload-file "$message" || {
+  case $? in
+    6|7) exit 75 ;;   # Relay not reachable: nothing was sent, retry later.
+    67) exit 65 ;;    # Login refused: a configuration error that retries will not fix.
+    *) exit 76 ;;     # Outcome unknown; automatic retry could deliver twice.
+  esac
+}

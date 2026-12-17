@@ -60,7 +60,8 @@ def build(binary, arch, dest):
     src = BASE/'dsm'
     lic = (BASE.parent/'LICENSE').read_bytes()
     payload = gzip.compress(archive({'bin/synology-mail-server': (data, 0o755),
-                                     'bin/serve': ((src/'serve').read_bytes(), 0o755)}), mtime=0)
+                                     'bin/serve': ((src/'serve').read_bytes(), 0o755),
+                                     'bin/submit-smtp': ((src/'submit-smtp').read_bytes(), 0o755)}), mtime=0)
     version = tomllib.loads((BASE.parent/'Cargo.toml').read_text())['package']['version'] + '-1'
     fields = dict(package=ID, displayname='Pocketmail (preview)', version=version,
                   os_min_ver='7.2.2-72806', arch=arch, maintainer='Pocketmail contributors',

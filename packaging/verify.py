@@ -26,7 +26,8 @@ with tarfile.open(sys.argv[1]) as spk:
     for n, key in [(64,'PACKAGE_ICON.PNG'),(256,'PACKAGE_ICON_256.PNG')]:
         assert struct.unpack('>II', read(key)[16:24]) == (n,n)
     with tarfile.open(fileobj=io.BytesIO(payload), mode='r:gz') as inner:
-        assert set(inner.getnames()) == {'bin/serve', 'bin/synology-mail-server'}
+        assert set(inner.getnames()) == {'bin/serve', 'bin/submit-smtp', 'bin/synology-mail-server'}
+        assert inner.getmember('bin/submit-smtp').mode == 0o755
         check_binary(inner.extractfile('bin/synology-mail-server').read(), info['arch'])
         wrapper = inner.extractfile('bin/serve').read().decode()
     with tempfile.TemporaryDirectory() as folder:

@@ -103,6 +103,25 @@ starts a small HTTPS helper on demand. Set ALLOWED_SENDER in the outbound Worker
 to Cloudflare Email Routing's verified destinations.
 For general internet recipients, configure an authorized SMTP relay or the local Postfix queue.
 
+### Sending through an SMTP relay from the DSM package
+
+The package ships `bin/submit-smtp`, which hands each message to an authenticated SMTP relay
+with curl over implicit TLS. It needs no inbound or port 25 access, only outbound TLS to the
+relay's port (465 for Resend). Verify the sending domain with the relay first.
+
+1. Create `/var/packages/pocketmail/etc/private/smtp-relay.curl`, owned by the package user,
+   mode 600, for example for Resend:
+
+       url = "smtps://smtp.resend.com:465"
+       user = "resend:<API key with sending access>"
+
+2. Add `SSM_SENDMAIL=/var/packages/pocketmail/target/bin/submit-smtp` to `settings.env` and
+   restart the package.
+
+The script follows the same exit codes as `worker/outbound/submit.sh`: 75 when the relay cannot be
+reached (retried), 65 when the login is refused, and 76 when the outcome is unknown. Mail apps
+cannot submit through PocketMail; set the relay as their outgoing server instead.
+
 The Worker is in `worker/outbound/`. Its `SUBMIT_TOKEN` secret matches the bearer token in
 the NAS user's private `~/ssm/outbound.curl`. The run script sets `SSM_SENDMAIL` to the
 absolute path of `submit.sh`. Keep the curl configuration readable only by the server user.
